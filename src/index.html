@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hashtag Maker</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+  :root {
+    color-scheme: light;
+    --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    --font-head: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif;
+    --bg: #F4F1EA; --card: #FFFFFF; --line: #DAD5C8;
+    --field: #FBFAF6; --fieldline: #C9C3B3;
+    --ink: #1F2421; --muted: #5A625D;
+    --accent: #1F6B55; --accent-ink: #FFFFFF;
+    --chip: #DCEBE4; --chip-ink: #12463A; --badge: rgba(18, 70, 58, 0.14);
+    --preview: #EFEBE1; --toast: #1F2421; --toast-ink: #FFFFFF; --warn: #B3261E;
+  }
+  /* Colors come from the theme picker in Settings (see THEMES below). */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-size: 16px; line-height: 1.45; font-family: var(--font-body);
+    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 20px 16px 24px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  h1 {
+    margin: 0; font-weight: 700; font-size: 26px; line-height: 1.15; font-family: var(--font-head);
+    letter-spacing: -0.01em;
+  }
+  .tagline { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card-title { margin: 0; font-size: 15px; font-weight: 600; }
+  .opt { color: var(--muted); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn {
+    min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--fieldline);
+    background: var(--card); color: var(--ink); font-size: 15px; font-weight: 600;
+  }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.outline { border: 1.5px solid var(--accent); color: var(--accent); }
+  .btn.big { flex: 1; min-height: 52px; border-radius: 12px; font-size: 16px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .linkbtn {
+    background: none; border: 0; padding: 12px 0; min-height: 44px; color: var(--accent);
+    font-size: 14px; font-weight: 600; text-decoration: underline;
+  }
+
+  textarea.field {
+    display: block; width: 100%; padding: 12px; border: 1px solid var(--fieldline); border-radius: 10px;
+    background: var(--field); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; resize: vertical;
+  }
+
+  details.post > summary {
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+    min-height: 44px; cursor: pointer; font-size: 15px; font-weight: 600;
+  }
+  details.post > summary::-webkit-details-marker { display: none; }
+  details.post .chev { transition: transform 0.15s; flex-shrink: 0; }
+  details.post[open] .chev { transform: rotate(180deg); }
+  details.post .body { margin-top: 10px; }
+
+  .seg { display: inline-flex; border: 1px solid var(--fieldline); border-radius: 10px; overflow: hidden; }
+  .seg button {
+    min-height: 44px; padding: 0 14px; border: 0; background: var(--card); color: var(--ink);
+    font-size: 14px; font-weight: 500;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+  .tagbox {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; align-content: flex-start;
+    min-height: 120px; padding: 10px; border: 1px solid var(--fieldline); border-radius: 12px;
+    background: var(--field); cursor: text;
+  }
+  .tagbox:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .chip {
+    display: inline-flex; align-items: center; height: 44px; padding: 0 5px 0 2px; border-radius: 999px;
+    background: var(--chip); color: var(--chip-ink); font-weight: 600; font-size: 16px; cursor: text;
+  }
+  .chip .hash { opacity: 0.75; user-select: none; -webkit-user-select: none; }
+  .chip .txt {
+    outline: 0; min-width: 0.6ch; padding: 0 2px; border-radius: 4px; white-space: pre; caret-color: currentColor;
+  }
+  .chip .txt:focus { background: rgba(127, 127, 127, 0.22); }
+  .chip .badge {
+    margin-left: 8px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--badge); white-space: nowrap;
+  }
+  .chip .x {
+    margin-left: 6px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%;
+    background: rgba(127, 127, 127, 0.2); color: inherit; font-size: 18px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .taginput {
+    flex: 1 1 160px; min-width: 160px; height: 44px; border: 0; background: transparent;
+    color: var(--ink); font: inherit; font-size: 16px;
+  }
+  .taginput:focus, .taginput:focus-visible { outline: 0; }
+  .taginput::placeholder { color: var(--muted); }
+
+  /* drag handle: only the dots start a drag, so editing, removing and typing keep working as before */
+  .chip .grip {
+    width: 28px; height: 44px; padding: 0; border: 0; background: none; color: inherit; opacity: 0.5;
+    cursor: grab; touch-action: none; display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 999px 0 0 999px; flex-shrink: 0;
+  }
+  .chip .grip:hover, .chip .grip:focus-visible { opacity: 1; }
+  .chip .grip:active { cursor: grabbing; }
+  .chip.dragging { opacity: 0.35; }
+  .chip.ghost {
+    position: fixed; z-index: 30; margin: 0; pointer-events: none; opacity: 0.95;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+  .dropbar { position: fixed; z-index: 29; width: 3px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+  .chip.over { outline: 2px dashed var(--warn); outline-offset: -3px; }
+  .chip .badge.pin { background: transparent; border: 1px solid currentColor; }
+
+  /* tag counter: turns into a warning past the limit */
+  .pill {
+    display: inline-block; margin-left: 8px; padding: 2px 10px; border: 1.5px solid var(--fieldline);
+    border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 600; vertical-align: 1px;
+  }
+  .pill[hidden] { display: none; }
+  .pill.over { border-color: var(--warn); color: var(--warn); }
+
+  /* settings extras */
+  .pinbox { min-height: 64px; }
+  .pinbox .chip { cursor: default; }
+  .setrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+  .setrow span { font-size: 14px; color: var(--muted); }
+  .check { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accent); }
+  .check small { display: block; color: var(--muted); font-size: 13px; }
+  .hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin: 8px 0 0; }
+  .hint span { font-size: 14px; color: var(--muted); }
+
+  .label {
+    margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .preview {
+    background: var(--preview); border-radius: 10px; padding: 14px; min-height: 52px;
+    font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: pre-wrap; word-break: break-word; color: var(--ink);
+  }
+  .preview.empty { color: var(--muted); }
+
+  .actions { display: flex; gap: 10px; }
+  .toast {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom));
+    background: var(--toast); color: var(--toast-ink); padding: 10px 16px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.15s;
+    z-index: 20; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+
+  .top-actions { display: flex; gap: 8px; align-items: center; }
+  .icon-btn { width: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  dialog {
+    padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink);
+    width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+  .dlg-in { padding: 20px; }
+  .themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 14px; }
+  @media (min-width: 520px) { .themes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .theme {
+    display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: left;
+    padding: 8px; min-height: 44px; border: 2px solid var(--line); border-radius: 12px;
+    background: var(--card); color: var(--ink);
+  }
+  .theme[aria-pressed="true"] { border-color: var(--accent); }
+  .theme .sw {
+    position: relative; display: block; height: 56px; border-radius: 8px; overflow: hidden;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+  }
+  .theme .sw i { position: absolute; display: block; }
+  .theme .sw-card { left: 8px; right: 8px; top: 8px; bottom: 8px; border-radius: 6px; border: 1px solid; }
+  .theme .sw-a { left: 16px; top: 16px; width: 30px; height: 10px; border-radius: 999px; }
+  .theme .sw-c { left: 52px; top: 16px; width: 22px; height: 10px; border-radius: 999px; }
+  .theme .sw-b { left: 16px; top: 32px; width: 46px; height: 6px; border-radius: 999px; opacity: 0.5; }
+  .theme .nm { font-size: 14px; font-weight: 600; }
+  .theme .kind { font-size: 12px; color: var(--muted); margin-top: -4px; }
+  .themes.fonts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 520px) { .themes.fonts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .theme .fsample {
+    display: flex; align-items: center; height: 56px; padding: 0 10px; border-radius: 8px;
+    background: var(--field); border: 1px solid var(--line); color: var(--ink);
+    font-size: 17px; white-space: nowrap; overflow: hidden;
+  }
+
+  @media (max-width: 899px) {
+    .actions {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card);
+      border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (min-width: 900px) {
+    body { padding-bottom: 0; }
+    main { padding: 32px 48px 48px; }
+    h1 { font-size: 32px; }
+    .layout { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+    .results { position: sticky; top: 24px; }
+    .card { padding: 20px; }
+    .actions { margin-top: 16px; }
+    .toast { bottom: 32px; }
+  }
+</style>
+<meta name="theme-color" content="#F4F1EA">
+<script>
+// Color themes. Light first, then dark. Each one sets every color the page uses.
+var THEMES = [
+  { id: 'forest', name: 'Forest', dark: false, v: { bg: '#F4F1EA', card: '#FFFFFF', line: '#DAD5C8', field: '#FBFAF6', fieldline: '#C9C3B3', ink: '#1F2421', muted: '#5A625D', accent: '#1F6B55', 'accent-ink': '#FFFFFF', chip: '#DCEBE4', 'chip-ink': '#12463A', badge: 'rgba(18, 70, 58, 0.14)', preview: '#EFEBE1', toast: '#1F2421', 'toast-ink': '#FFFFFF' } },
+  { id: 'sky', name: 'Sky', dark: false, v: { bg: '#EEF4FA', card: '#FFFFFF', line: '#D3DFEC', field: '#F7FAFD', fieldline: '#B9CADC', ink: '#16222E', muted: '#4F6072', accent: '#1D5FBF', 'accent-ink': '#FFFFFF', chip: '#DDE9F8', 'chip-ink': '#123E7C', badge: 'rgba(18, 62, 124, 0.14)', preview: '#E6EEF7', toast: '#16222E', 'toast-ink': '#FFFFFF' } },
+  { id: 'periwinkle', name: 'Periwinkle', dark: false, v: { bg: '#F1F0FA', card: '#FFFFFF', line: '#DAD8EE', field: '#F8F7FD', fieldline: '#C4C1E0', ink: '#1E1B33', muted: '#5A5680', accent: '#4B44C8', 'accent-ink': '#FFFFFF', chip: '#E2E0F8', 'chip-ink': '#2E2A85', badge: 'rgba(46, 42, 133, 0.14)', preview: '#E9E7F6', toast: '#1E1B33', 'toast-ink': '#FFFFFF' } },
+  { id: 'lilac', name: 'Lilac', dark: false, v: { bg: '#F6F0F9', card: '#FFFFFF', line: '#E3D6EC', field: '#FBF8FD', fieldline: '#D0BDDD', ink: '#2A1B33', muted: '#6A5477', accent: '#8A3FB5', 'accent-ink': '#FFFFFF', chip: '#EBDCF4', 'chip-ink': '#5A2278', badge: 'rgba(90, 34, 120, 0.14)', preview: '#EFE5F5', toast: '#2A1B33', 'toast-ink': '#FFFFFF' } },
+  { id: 'bento-light', name: 'Bento Light', dark: false, v: { bg: '#E5E2DD', card: '#FFFFFF', line: '#C5C1B9', field: '#F3F1ED', fieldline: '#C5C1B9', ink: '#141414', muted: '#6B6862', accent: '#F3F25A', 'accent-ink': '#141414', chip: '#E6E3DD', 'chip-ink': '#141414', badge: 'rgba(20, 20, 20, 0.10)', preview: '#F3F1ED', toast: '#141414', 'toast-ink': '#F3F1ED' } },
+  { id: 'forest-night', name: 'Forest Night', dark: true, v: { bg: '#151816', card: '#1E2220', line: '#343A37', field: '#171A19', fieldline: '#454C48', ink: '#EDEFEC', muted: '#A2AAA5', accent: '#4FB08F', 'accent-ink': '#0E1A15', chip: '#24382F', 'chip-ink': '#BFE6D6', badge: 'rgba(191, 230, 214, 0.16)', preview: '#171A19', toast: '#EDEFEC', 'toast-ink': '#151816' } },
+  { id: 'midnight', name: 'Midnight', dark: true, v: { bg: '#0E1524', card: '#162033', line: '#27344D', field: '#111A2B', fieldline: '#3A4A68', ink: '#E8EEF8', muted: '#9DAAC2', accent: '#5B9BFF', 'accent-ink': '#06122A', chip: '#1F3355', 'chip-ink': '#C4DAFF', badge: 'rgba(196, 218, 255, 0.16)', preview: '#111A2B', toast: '#E8EEF8', 'toast-ink': '#0E1524' } },
+  { id: 'twilight', name: 'Twilight', dark: true, v: { bg: '#14112B', card: '#1E1A3F', line: '#322D5E', field: '#17143A', fieldline: '#463F7D', ink: '#ECE9FB', muted: '#A9A3D6', accent: '#9C8CFF', 'accent-ink': '#120E33', chip: '#2E2870', 'chip-ink': '#D4CCFF', badge: 'rgba(212, 204, 255, 0.16)', preview: '#17143A', toast: '#ECE9FB', 'toast-ink': '#14112B' } },
+  { id: 'plum', name: 'Plum', dark: true, v: { bg: '#1D1024', card: '#2A1834', line: '#43294F', field: '#22132B', fieldline: '#5C3B6B', ink: '#F5EAF9', muted: '#C2A6CF', accent: '#D28BF0', 'accent-ink': '#240F2E', chip: '#4A2A5C', 'chip-ink': '#F0D2FB', badge: 'rgba(240, 210, 251, 0.16)', preview: '#22132B', toast: '#F5EAF9', 'toast-ink': '#1D1024' } },
+  { id: 'bento-dark', name: 'Bento Dark', dark: true, v: { bg: '#0F0F11', card: '#1B1B1E', line: '#34343A', field: '#26262A', fieldline: '#34343A', ink: '#F3F3F1', muted: '#9C9CA3', accent: '#E6F23F', 'accent-ink': '#141414', chip: '#34343A', 'chip-ink': '#F3F3F1', badge: 'rgba(243, 243, 241, 0.14)', preview: '#26262A', toast: '#F3F3F1', 'toast-ink': '#141414' } }
+];
+var currentThemeId = 'forest';
+function applyTheme(id, save) {
+  var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+  var root = document.documentElement;
+  Object.keys(t.v).forEach(function (k) { root.style.setProperty('--' + k, t.v[k]); });
+  root.style.colorScheme = t.dark ? 'dark' : 'light';
+  root.style.setProperty('--warn', t.dark ? '#FF9A8F' : '#B3261E');
+  var m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute('content', t.v.bg);
+  currentThemeId = t.id;
+  if (save) { try { localStorage.setItem('hashtag-maker-theme', t.id); } catch (e) {} }
+}
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('hashtag-maker-theme'); } catch (e) {}
+  var wantsDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(saved || (wantsDark ? 'forest-night' : 'forest'), false);
+})();
+
+// Font presets. Fonts other than Default load from Google Fonts only when picked or when Settings opens.
+var FONTS = [
+  { id: 'default', name: 'Default', note: 'Warm and clean', gf: null,
+    head: '"Bricolage Grotesque", "DM Sans", system-ui, sans-serif',
+    body: '"DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif' },
+  { id: 'system', name: 'System', note: 'Your device font', gf: null,
+    head: '-apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif',
+    body: '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif' },
+  { id: 'hanken', name: 'Hanken', note: 'Soft grotesque', gf: null,
+    head: '"Hanken Grotesk", system-ui, sans-serif',
+    body: '"Hanken Grotesk", system-ui, sans-serif' },
+  { id: 'rounded', name: 'Rounded', note: 'Soft and friendly', gf: 'Nunito:wght@400;600;700',
+    head: '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif',
+    body: '"Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif' },
+  { id: 'modern', name: 'Modern', note: 'Crisp and geometric', gf: 'Plus+Jakarta+Sans:wght@400;500;600;700',
+    head: '"Plus Jakarta Sans", system-ui, sans-serif',
+    body: '"Plus Jakarta Sans", system-ui, sans-serif' },
+  { id: 'serif', name: 'Serif', note: 'Editorial feel', gf: 'Source+Serif+4:wght@400;600;700&family=Fraunces:wght@600;700',
+    head: '"Fraunces", Georgia, "Times New Roman", serif',
+    body: '"Source Serif 4", Georgia, "Times New Roman", serif' },
+  { id: 'mono', name: 'Mono', note: 'Typewriter style', gf: 'IBM+Plex+Mono:wght@400;500;600',
+    head: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+    body: '"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace' }
+];
+var currentFontId = 'default';
+function loadFont(f) { /* fonts are bundled in fonts/fonts.css */ }
+function applyFont(id, save) {
+  var f = FONTS.filter(function (x) { return x.id === id; })[0] || FONTS[0];
+  loadFont(f);
+  var root = document.documentElement;
+  root.style.setProperty('--font-body', f.body);
+  root.style.setProperty('--font-head', f.head);
+  currentFontId = f.id;
+  if (save) { try { localStorage.setItem('hashtag-maker-font', f.id); } catch (e) {} }
+}
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem('hashtag-maker-font'); } catch (e) {}
+  if (saved) applyFont(saved, false);
+})();
+</script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1>Hashtag Maker</h1>
+      <p class="tagline">Paste messy tags. Copy clean hashtags.</p>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="startOver" type="button">Start over</button>
+      <button class="btn icon-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <details class="card post" id="postCard" open>
+        <summary>
+          <span>Post text <span class="opt" id="postState">Optional</span></span>
+          <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+        </summary>
+        <div class="body">
+          <label class="sr" for="post">Post text</label>
+          <textarea class="field" id="post" rows="4" placeholder="Paste the post here if you want it copied together with the hashtags"></textarea>
+        </div>
+      </details>
+
+      <section class="card">
+        <div class="card-head">
+          <label class="card-title" for="raw">Dirty tags</label>
+          <div class="row">
+            <button class="btn" id="pasteBtn" type="button">Paste</button>
+            <button class="btn" id="clearBtn" type="button">Clear</button>
+          </div>
+        </div>
+        <textarea class="field" id="raw" rows="9" placeholder="Paste your tags here. Names, commas, links and bullet points are all fine."></textarea>
+      </section>
+    </div>
+
+    <div class="col results">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Hashtags <span class="pill" id="count" hidden></span></h2>
+          <div class="seg" role="group" aria-label="Style for multi-word tags">
+            <button type="button" id="modeCamel" aria-pressed="true">CamelCase</button>
+            <button type="button" id="modeLower" aria-pressed="false">lowercase</button>
+          </div>
+        </div>
+
+        <div class="tagbox" id="tagbox" role="group" aria-label="Hashtags">
+          <input class="taginput" id="taginput" type="text" aria-label="Add a tag" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+        </div>
+        <div class="hint">
+          <span>Tap a tag to edit it, drag the dots to reorder, or click in the box and type to add one (Enter or a comma finishes it).</span>
+          <button class="linkbtn" id="restore" type="button" hidden>Restore removed tags</button>
+        </div>
+
+        <div style="margin-top: 16px">
+          <p class="label">Preview</p>
+          <div class="preview empty" id="preview"></div>
+        </div>
+
+        <div class="actions">
+          <button class="btn big primary" id="copyAll" type="button">Copy post + hashtags</button>
+          <button class="btn big outline" id="copyTags" type="button">Copy hashtags</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog id="settings" aria-labelledby="settingsTitle">
+  <div class="dlg-in">
+    <div class="card-head">
+      <h2 class="card-title" id="settingsTitle" style="font-size: 18px">Settings</h2>
+      <button class="btn primary" id="closeSettings" type="button">Done</button>
+    </div>
+    <p class="label">Color theme</p>
+    <div class="themes" id="themes"></div>
+    <p class="label" style="margin-top: 8px">Font</p>
+    <div class="themes fonts" id="fonts"></div>
+
+    <p class="label" style="margin-top: 8px">Always add these tags</p>
+    <div class="tagbox pinbox" id="pinBox">
+      <input class="taginput" id="pinInput" type="text" aria-label="Add an always-on tag" placeholder="Type a tag and press Enter" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    </div>
+    <div class="setrow">
+      <span>Where they go</span>
+      <div class="seg" role="group" aria-label="Where always-on tags go">
+        <button type="button" id="pinEnd" aria-pressed="true">After my tags</button>
+        <button type="button" id="pinStart" aria-pressed="false">Before my tags</button>
+      </div>
+    </div>
+
+    <p class="label" style="margin-top: 20px">Privacy</p>
+    <label class="check">
+      <input type="checkbox" id="remember">
+      <span>Remember what's in the boxes on this device<small>Off by default. When on, your pasted text is stored in this browser only, and turning it off erases it.</small></span>
+    </label>
+
+    <p class="hint"><span>Your choices are saved on this device.</span></p>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+// PARSER-START
+function extractPhrases(raw) {
+  var text = String(raw || '').replace(/\r/g, '');
+  // Drop links, including ones wrapped in (parentheses) or [brackets]
+  text = text.replace(/\([^)]*(?:https?:\/\/|www\.)[^)]*\)/gi, ' ');
+  text = text.replace(/\[[^\]]*(?:https?:\/\/|www\.)[^\]]*\]/gi, ' ');
+  text = text.replace(/(?:https?:\/\/|www\.)\S+/gi, ' ');
+
+  var seen = {};
+  var out = [];
+
+  text.split('\n').forEach(function (line) {
+    line = line.trim();
+    if (!line) return;
+
+    // "Some Name:" style header lines are skipped entirely
+    if (/^[^:#,;]{1,60}:$/.test(line)) return;
+
+    // "Some Name: quotation" -> keep only what follows the name
+    var inline = line.match(/^((?:\p{Lu}[\p{L}.'-]*)(?:\s+\p{Lu}[\p{L}.'-]*){0,3}):\s+(.+)$/u);
+    if (inline) line = inline[2];
+
+    // Strip leading bullets / numbering
+    line = line.replace(/^\s*(?:[-*•·]|\d+[.)])\s+/, '');
+
+    line.split(/[,;|•·#]+/).forEach(function (part) {
+      var words = part
+        .replace(/['’]/g, '')
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (!words.length) return;
+      var key = words.join('').toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      out.push({ key: key, words: words });
+    });
+  });
+  return out;
+}
+
+function phraseText(words, mode) {
+  if (mode === 'lower') return words.join('').toLowerCase();
+  return words.map(function (w) {
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join('');
+}
+
+function parseTags(raw, mode) {
+  return extractPhrases(raw).map(function (p) {
+    return { tag: '#' + phraseText(p.words, mode), key: p.key, words: p.words, multi: p.words.length > 1 };
+  });
+}
+// PARSER-END
+
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var raw = $('raw'), post = $('post'), tagbox = $('tagbox'), taginput = $('taginput');
+  var preview = $('preview'), count = $('count'), toast = $('toast');
+  var postCard = $('postCard'), postState = $('postState'), restore = $('restore');
+  var copyTags = $('copyTags'), copyAll = $('copyAll');
+  var INVALID = /[^\p{L}\p{N}_]/gu;
+
+  // Instagram allows up to 30 hashtags on a post; the counter turns into a warning past this
+  var TAG_LIMIT = 30;
+  var PREFS_KEY = 'hashtag-maker-prefs', DRAFT_KEY = 'hashtag-maker-draft';
+
+  // settings that persist: always-add tags, where they go, tag style, and whether to remember the boxes
+  var prefs = { remember: false, pinned: [], pinnedPos: 'end', mode: 'camel' };
+  try {
+    var sp = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+    if (sp && typeof sp === 'object') {
+      prefs.remember = !!sp.remember;
+      prefs.pinnedPos = sp.pinnedPos === 'start' ? 'start' : 'end';
+      prefs.mode = sp.mode === 'lower' ? 'lower' : 'camel';
+      if (Array.isArray(sp.pinned)) {
+        prefs.pinned = sp.pinned.filter(function (p) { return p && typeof p.key === 'string' && Array.isArray(p.words); });
+      }
+    }
+  } catch (e) {}
+  function savePrefs() { try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {} }
+
+  // auto tags come from the pasted text; manual tags are ones typed into the box;
+  // pinned tags come from Settings; order is the custom order after dragging
+  var state = { mode: prefs.mode, edits: {}, removed: {}, manual: [], order: [], nextId: 1 };
+  var toastTimer, saveTimer;
+
+  function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+  function items() {
+    var out = [], seen = {};
+    function push(it) {
+      var k = it.text.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push(it);
+    }
+    function pushPinned() {
+      prefs.pinned.forEach(function (p) {
+        var id = 'p:' + p.key;
+        if (state.removed[id]) return;
+        var edited = has(state.edits, id);
+        push({ id: id, text: edited ? state.edits[id] : phraseText(p.words, state.mode), words: p.words, auto: false, pinned: true, edited: edited });
+      });
+    }
+    if (prefs.pinnedPos === 'start') pushPinned();
+    extractPhrases(raw.value).forEach(function (p) {
+      var id = 'a:' + p.key;
+      if (state.removed[id]) return;
+      var edited = has(state.edits, id);
+      push({ id: id, text: edited ? state.edits[id] : phraseText(p.words, state.mode), words: p.words, auto: true, edited: edited });
+    });
+    state.manual.forEach(function (m) {
+      if (state.removed[m.id]) return;
+      var edited = has(state.edits, m.id);
+      push({ id: m.id, text: edited ? state.edits[m.id] : phraseText(m.words, state.mode), words: m.words, auto: false, edited: edited });
+    });
+    if (prefs.pinnedPos !== 'start') pushPinned();
+
+    // after dragging, tags follow the saved order; anything new goes on the end
+    if (state.order.length) {
+      var idx = {};
+      state.order.forEach(function (id, i) { idx[id] = i; });
+      var known = [], fresh = [];
+      out.forEach(function (it) { (has(idx, it.id) ? known : fresh).push(it); });
+      known.sort(function (a, b) { return idx[a.id] - idx[b.id]; });
+      out = known.concat(fresh);
+    }
+    return out;
+  }
+
+  function tagLine(list) {
+    return (list || items()).map(function (it) { return '#' + it.text; }).join(' ');
+  }
+
+  function placeCaretEnd(el) {
+    var r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    var s = window.getSelection();
+    s.removeAllRanges();
+    s.addRange(r);
+  }
+
+  function updateOutputs(list) {
+    list = list || items();
+    var line = tagLine(list);
+    var p = post.value.trim();
+    var full = p ? (line ? p + '\n\n' + line : p) : line;
+    preview.textContent = full || 'Your hashtags will show up here.';
+    preview.classList.toggle('empty', !full);
+    var n = list.length;
+    if (n) {
+      count.hidden = false;
+      count.textContent = n + ' / ' + TAG_LIMIT + (n > TAG_LIMIT ? ' · ' + (n - TAG_LIMIT) + ' over' : '');
+      count.classList.toggle('over', n > TAG_LIMIT);
+      count.title = n > TAG_LIMIT
+        ? 'Instagram allows up to ' + TAG_LIMIT + ' hashtags per post. Tags with a dashed outline are past the limit.'
+        : 'Instagram allows up to ' + TAG_LIMIT + ' hashtags per post';
+    } else {
+      count.hidden = true;
+    }
+    copyTags.disabled = !list.length;
+    copyAll.disabled = !list.length || !p;
+    postState.textContent = p ? 'Added' : 'Optional';
+    taginput.placeholder = list.length ? 'Add a tag' : 'Paste tags above, or type one here and press Enter';
+    var removedCount = extractPhrases(raw.value).filter(function (p2) { return state.removed['a:' + p2.key]; }).length +
+      prefs.pinned.filter(function (p3) { return state.removed['p:' + p3.key]; }).length;
+    restore.hidden = !removedCount;
+    restore.textContent = 'Restore removed tags (' + removedCount + ')';
+    scheduleSave();
+  }
+
+  // --- remember what's in the boxes (only when switched on in Settings) ---
+  function saveDraft() {
+    if (!prefs.remember) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        raw: raw.value, post: post.value, edits: state.edits, removed: state.removed,
+        manual: state.manual, order: state.order, nextId: state.nextId
+      }));
+    } catch (e) {}
+  }
+  function scheduleSave() {
+    if (!prefs.remember) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveDraft, 300);
+  }
+  function loadDraft() {
+    if (!prefs.remember) return false;
+    try {
+      var d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (!d || typeof d !== 'object') return false;
+      raw.value = typeof d.raw === 'string' ? d.raw : '';
+      post.value = typeof d.post === 'string' ? d.post : '';
+      state.edits = d.edits && typeof d.edits === 'object' ? d.edits : {};
+      state.removed = d.removed && typeof d.removed === 'object' ? d.removed : {};
+      state.manual = Array.isArray(d.manual) ? d.manual : [];
+      state.order = Array.isArray(d.order) ? d.order : [];
+      state.nextId = d.nextId > 0 ? d.nextId : 1;
+      return !!(raw.value.trim() || post.value.trim() || state.manual.length);
+    } catch (e) { return false; }
+  }
+  window.addEventListener('pagehide', saveDraft);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) saveDraft(); });
+
+  function deleteItem(id) {
+    if (id.charAt(0) === 'm') {
+      state.manual = state.manual.filter(function (m) { return m.id !== id; });
+      delete state.edits[id];
+    } else {
+      state.removed[id] = true;
+    }
+    renderChips();
+  }
+
+  function commitChip(chip, txt) {
+    if (!chip.isConnected) return;
+    var id = chip.dataset.id;
+    var val = (txt.textContent || '').replace(INVALID, '');
+    if (!val) { deleteItem(id); return; }
+    if (val !== txt.dataset.orig) {
+      state.edits[id] = val;
+      txt.dataset.orig = val;
+      var b = chip.querySelector('.badge.words');
+      if (b) chip.removeChild(b);
+    }
+    if (txt.textContent !== val) txt.textContent = val;
+    txt.setAttribute('aria-label', 'Edit tag ' + val);
+    var list = items();
+    if (list.length !== tagbox.querySelectorAll('.chip').length) renderChips();
+    else updateOutputs(list);
+  }
+
+  function makeChip(it) {
+    var chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.dataset.id = it.id;
+    if (it.auto && it.words.length > 1) chip.title = 'Joined from: ' + it.words.join(' ');
+
+    var hash = document.createElement('span');
+    hash.className = 'hash';
+    hash.textContent = '#';
+    hash.setAttribute('aria-hidden', 'true');
+
+    var txt = document.createElement('span');
+    txt.className = 'txt';
+    txt.contentEditable = 'true';
+    txt.spellcheck = false;
+    txt.setAttribute('role', 'textbox');
+    txt.setAttribute('aria-label', 'Edit tag ' + it.text);
+    txt.setAttribute('autocapitalize', 'none');
+    txt.setAttribute('autocorrect', 'off');
+    txt.setAttribute('enterkeyhint', 'done');
+    txt.textContent = it.text;
+    txt.dataset.orig = it.text;
+
+    var grip = document.createElement('button');
+    grip.type = 'button';
+    grip.className = 'grip';
+    grip.setAttribute('aria-label', 'Move #' + it.text + '. Drag it, or use the arrow keys.');
+    grip.innerHTML = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"></circle><circle cx="7" cy="3" r="1.5"></circle><circle cx="3" cy="8" r="1.5"></circle><circle cx="7" cy="8" r="1.5"></circle><circle cx="3" cy="13" r="1.5"></circle><circle cx="7" cy="13" r="1.5"></circle></svg>';
+    grip.addEventListener('pointerdown', function (e) { startDrag(e, chip, grip); });
+    grip.addEventListener('keydown', function (e) {
+      var d = (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : 0;
+      if (d) { e.preventDefault(); moveItem(it.id, d); }
+    });
+
+    chip.appendChild(grip);
+    chip.appendChild(hash);
+    chip.appendChild(txt);
+
+    if (it.pinned) {
+      var pin = document.createElement('span');
+      pin.className = 'badge pin';
+      pin.textContent = 'always';
+      chip.appendChild(pin);
+      chip.title = 'Always added (change this list in Settings)';
+    } else if (it.auto && !it.edited && it.words.length > 1) {
+      var badge = document.createElement('span');
+      badge.className = 'badge words';
+      badge.textContent = it.words.length + ' words';
+      chip.appendChild(badge);
+    }
+
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'x';
+    x.textContent = '×';
+    x.setAttribute('aria-label', 'Remove #' + it.text);
+    x.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    x.addEventListener('click', function () { deleteItem(it.id); });
+    chip.appendChild(x);
+
+    // no spaces or symbols inside a tag, even when pasting
+    txt.addEventListener('beforeinput', function (e) {
+      var t = e.inputType;
+      if (t === 'insertText' || t === 'insertFromPaste' || t === 'insertFromDrop' || t === 'insertReplacementText') {
+        var data = e.data;
+        if (data == null && e.dataTransfer) data = e.dataTransfer.getData('text/plain');
+        if (data == null) return;
+        var clean = data.replace(INVALID, '');
+        if (clean !== data) {
+          e.preventDefault();
+          if (clean) document.execCommand('insertText', false, clean);
+        }
+      } else if (t === 'insertParagraph' || t === 'insertLineBreak') {
+        e.preventDefault();
+      }
+    });
+    txt.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        txt.blur();
+        taginput.focus();
+      } else if (e.key === 'Escape') {
+        txt.textContent = txt.dataset.orig;
+        txt.blur();
+      }
+    });
+    txt.addEventListener('blur', function () { commitChip(chip, txt); });
+
+    // clicking the chip's padding puts the cursor at the end of the tag
+    chip.addEventListener('click', function (e) {
+      if (e.target === chip || e.target === hash) {
+        txt.focus();
+        placeCaretEnd(txt);
+      }
+    });
+    return chip;
+  }
+
+  function renderChips() {
+    var list = items();
+    Array.prototype.slice.call(tagbox.querySelectorAll('.chip')).forEach(function (n) {
+      tagbox.removeChild(n);
+    });
+    list.forEach(function (it, i) {
+      var c = makeChip(it);
+      if (i >= TAG_LIMIT) {
+        c.classList.add('over');
+        c.title = 'Past the ' + TAG_LIMIT + ' tag limit';
+      }
+      tagbox.insertBefore(c, taginput);
+    });
+    updateOutputs(list);
+  }
+
+  // move a tag one place earlier or later (used by the arrow keys on the dotted handle)
+  function moveItem(id, d) {
+    var ids = items().map(function (x) { return x.id; });
+    var i = ids.indexOf(id), j = i + d;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    ids.splice(j, 0, ids.splice(i, 1)[0]);
+    state.order = ids;
+    renderChips();
+    var g = tagbox.querySelector('.chip[data-id="' + id + '"] .grip');
+    if (g) g.focus();
+  }
+
+  function resetTags() {
+    state.edits = {};
+    state.removed = {};
+    state.manual = [];
+    state.order = [];
+  }
+
+  function addFromText(text) {
+    var phrases = extractPhrases(text);
+    if (!phrases.length) return;
+    var autoKeys = {};
+    extractPhrases(raw.value).forEach(function (p) { autoKeys[p.key] = true; });
+    phrases.forEach(function (p) {
+      var autoId = 'a:' + p.key;
+      if (autoKeys[p.key]) {
+        if (state.removed[autoId]) { delete state.removed[autoId]; delete state.edits[autoId]; }
+        return;
+      }
+      var pinId = 'p:' + p.key;
+      if (prefs.pinned.some(function (q) { return q.key === p.key; })) {
+        if (state.removed[pinId]) { delete state.removed[pinId]; delete state.edits[pinId]; }
+        return;
+      }
+      var existing = null;
+      state.manual.forEach(function (m) { if (m.key === p.key) existing = m; });
+      if (existing) {
+        if (state.removed[existing.id]) delete state.removed[existing.id];
+        return;
+      }
+      state.manual.push({ id: 'm:' + (state.nextId++), key: p.key, words: p.words });
+    });
+    renderChips();
+  }
+
+  function commitInput() {
+    var v = taginput.value;
+    taginput.value = '';
+    if (v.trim()) addFromText(v);
+  }
+
+  taginput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ',' || e.key === ';') {
+      e.preventDefault();
+      commitInput();
+    } else if (e.key === 'Backspace' && !taginput.value) {
+      // move the cursor into the last tag so it can be edited (nothing is deleted)
+      var chips = tagbox.querySelectorAll('.chip');
+      if (chips.length) {
+        e.preventDefault();
+        var t = chips[chips.length - 1].querySelector('.txt');
+        t.focus();
+        placeCaretEnd(t);
+      }
+    }
+  });
+  taginput.addEventListener('input', function () {
+    var v = taginput.value;
+    if (/^\s+$/.test(v)) { taginput.value = ''; return; }
+    // on-screen keyboards do not always send a usable keydown for the comma
+    if (/[,;\n]/.test(v)) {
+      var parts = v.split(/[,;\n]+/);
+      var rest = parts.pop();
+      addFromText(parts.join(','));
+      taginput.value = rest.replace(/^\s+/, '');
+    }
+  });
+  taginput.addEventListener('paste', function (e) {
+    var t = e.clipboardData && e.clipboardData.getData('text');
+    if (t == null) return;
+    e.preventDefault();
+    addFromText(t);
+  });
+  taginput.addEventListener('blur', commitInput);
+
+  tagbox.addEventListener('click', function (e) {
+    if (e.target === tagbox) taginput.focus();
+  });
+
+  // --- mode, restore, clear ---
+  function setMode(m) {
+    state.mode = m;
+    $('modeCamel').setAttribute('aria-pressed', String(m === 'camel'));
+    $('modeLower').setAttribute('aria-pressed', String(m === 'lower'));
+    prefs.mode = m;
+    savePrefs();
+    renderPins();
+    renderChips();
+  }
+  $('modeCamel').addEventListener('click', function () { setMode('camel'); });
+  $('modeLower').addEventListener('click', function () { setMode('lower'); });
+
+  restore.addEventListener('click', function () { state.removed = {}; renderChips(); });
+
+  $('clearBtn').addEventListener('click', function () {
+    raw.value = '';
+    resetTags();
+    renderChips();
+    raw.focus();
+  });
+  $('startOver').addEventListener('click', function () {
+    raw.value = '';
+    post.value = '';
+    taginput.value = '';
+    resetTags();
+    renderChips();
+    say('Cleared');
+  });
+
+  // a paste that replaces everything starts a fresh batch
+  raw.addEventListener('paste', function () {
+    if (!raw.value.trim() || (raw.selectionStart === 0 && raw.selectionEnd === raw.value.length)) resetTags();
+  });
+  raw.addEventListener('input', renderChips);
+  post.addEventListener('input', function () { updateOutputs(); });
+
+  $('pasteBtn').addEventListener('click', function () {
+    var tc = window.__TAURI__ && window.__TAURI__.clipboardManager;
+    var reader = tc ? function () { return tc.readText(); } : (navigator.clipboard && navigator.clipboard.readText ? function () { return navigator.clipboard.readText(); } : null);
+    if (reader) {
+      reader().then(function (t) {
+        resetTags();
+        raw.value = t;
+        renderChips();
+      }, function () { say('Could not read the clipboard. Press Cmd+V in the box instead.'); });
+    } else {
+      say('Press Cmd+V in the box instead.');
+      raw.focus();
+    }
+  });
+
+  // --- copy ---
+  function say(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+  }
+  function copy(text, msg) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      say(ok ? msg : 'Copy failed. Select the preview text and copy it by hand.');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { say(msg); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+  copyTags.addEventListener('click', function () { copy(tagLine(), 'Hashtags copied'); });
+  copyAll.addEventListener('click', function () {
+    copy(post.value.trim() + '\n\n' + tagLine(), 'Post and hashtags copied');
+  });
+
+  // post text starts open on wide screens and tucked away on phones
+  postCard.open = window.matchMedia('(min-width: 900px)').matches;
+
+  // --- settings: color themes ---
+  var dlg = $('settings'), themeGrid = $('themes'), themeBtns = [];
+  function refreshThemes() {
+    themeBtns.forEach(function (b) {
+      b.btn.setAttribute('aria-pressed', String(b.id === currentThemeId));
+    });
+  }
+  THEMES.forEach(function (t) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'theme';
+    var sw = document.createElement('span');
+    sw.className = 'sw';
+    sw.style.background = t.v.bg;
+    [['sw-card', t.v.card, t.v.line], ['sw-a', t.v.accent], ['sw-c', t.v.chip], ['sw-b', t.v.ink]].forEach(function (p) {
+      var i = document.createElement('i');
+      i.className = p[0];
+      i.style.background = p[1];
+      if (p[2]) i.style.borderColor = p[2];
+      sw.appendChild(i);
+    });
+    var nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = t.name;
+    var kind = document.createElement('span');
+    kind.className = 'kind';
+    kind.textContent = t.dark ? 'Dark' : 'Light';
+    b.appendChild(sw);
+    b.appendChild(nm);
+    b.appendChild(kind);
+    b.addEventListener('click', function () { applyTheme(t.id, true); refreshThemes(); });
+    themeGrid.appendChild(b);
+    themeBtns.push({ id: t.id, btn: b });
+  });
+  refreshThemes();
+
+  var fontGrid = $('fonts'), fontBtns = [];
+  function refreshFonts() {
+    fontBtns.forEach(function (b) {
+      b.btn.setAttribute('aria-pressed', String(b.id === currentFontId));
+    });
+  }
+  FONTS.forEach(function (f) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'theme';
+    var s = document.createElement('span');
+    s.className = 'fsample';
+    s.style.fontFamily = f.body;
+    s.textContent = 'Aa #Sunday';
+    var nm = document.createElement('span');
+    nm.className = 'nm';
+    nm.textContent = f.name;
+    var note = document.createElement('span');
+    note.className = 'kind';
+    note.textContent = f.note;
+    b.appendChild(s);
+    b.appendChild(nm);
+    b.appendChild(note);
+    b.addEventListener('click', function () { applyFont(f.id, true); refreshFonts(); });
+    fontGrid.appendChild(b);
+    fontBtns.push({ id: f.id, btn: b });
+  });
+  refreshFonts();
+
+  $('settingsBtn').addEventListener('click', function () {
+    FONTS.forEach(loadFont); // so every sample shows in its own font
+    refreshThemes();
+    refreshFonts();
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+  function closeSettings() { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+  $('closeSettings').addEventListener('click', closeSettings);
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeSettings(); });
+
+  // --- settings: tags to always add ---
+  var pinBox = $('pinBox'), pinInput = $('pinInput');
+  function renderPins() {
+    Array.prototype.slice.call(pinBox.querySelectorAll('.chip')).forEach(function (n) { pinBox.removeChild(n); });
+    prefs.pinned.forEach(function (p) {
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      var label = document.createElement('span');
+      label.style.paddingLeft = '12px';
+      label.textContent = '#' + phraseText(p.words, state.mode);
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'x';
+      x.textContent = '×';
+      x.setAttribute('aria-label', 'Stop adding #' + phraseText(p.words, state.mode));
+      x.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      x.addEventListener('click', function () { removePinned(p.key); });
+      chip.appendChild(label);
+      chip.appendChild(x);
+      pinBox.insertBefore(chip, pinInput);
+    });
+  }
+  function addPinned(text) {
+    var changed = false;
+    extractPhrases(text).forEach(function (p) {
+      if (prefs.pinned.some(function (q) { return q.key === p.key; })) return;
+      prefs.pinned.push({ key: p.key, words: p.words });
+      changed = true;
+    });
+    if (!changed) return;
+    savePrefs();
+    renderPins();
+    renderChips();
+  }
+  function removePinned(key) {
+    prefs.pinned = prefs.pinned.filter(function (q) { return q.key !== key; });
+    delete state.removed['p:' + key];
+    delete state.edits['p:' + key];
+    savePrefs();
+    renderPins();
+    renderChips();
+  }
+  function commitPin() {
+    var v = pinInput.value;
+    pinInput.value = '';
+    if (v.trim()) addPinned(v);
+  }
+  pinInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ',' || e.key === ';') { e.preventDefault(); commitPin(); }
+  });
+  pinInput.addEventListener('input', function () {
+    var v = pinInput.value;
+    if (/^\s+$/.test(v)) { pinInput.value = ''; return; }
+    if (/[,;\n]/.test(v)) {
+      var parts = v.split(/[,;\n]+/);
+      var rest = parts.pop();
+      addPinned(parts.join(','));
+      pinInput.value = rest.replace(/^\s+/, '');
+    }
+  });
+  pinInput.addEventListener('paste', function (e) {
+    var t = e.clipboardData && e.clipboardData.getData('text');
+    if (t == null) return;
+    e.preventDefault();
+    addPinned(t);
+  });
+  pinInput.addEventListener('blur', commitPin);
+  pinBox.addEventListener('click', function (e) { if (e.target === pinBox) pinInput.focus(); });
+
+  function setPinPos(p) {
+    prefs.pinnedPos = p;
+    savePrefs();
+    $('pinEnd').setAttribute('aria-pressed', String(p === 'end'));
+    $('pinStart').setAttribute('aria-pressed', String(p === 'start'));
+    state.order = [];
+    renderChips();
+  }
+  $('pinEnd').addEventListener('click', function () { setPinPos('end'); });
+  $('pinStart').addEventListener('click', function () { setPinPos('start'); });
+
+  // --- settings: remember my work ---
+  var remember = $('remember');
+  remember.checked = prefs.remember;
+  remember.addEventListener('change', function () {
+    prefs.remember = remember.checked;
+    savePrefs();
+    if (prefs.remember) {
+      saveDraft();
+      say('Your work will be remembered on this device');
+    } else {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      say('Saved work erased');
+    }
+  });
+
+  // --- drag to reorder (only the dotted handle starts a drag, so editing, removing and typing are untouched) ---
+  var drag = null;
+  function startDrag(e, chip, grip) {
+    if (e.button != null && e.button !== 0) return;
+    e.preventDefault();
+    var active = document.activeElement;
+    if (active && active !== document.body && tagbox.contains(active)) {
+      active.blur(); // saves any half-finished edit first
+      if (!chip.isConnected) return;
+    }
+    var rect = chip.getBoundingClientRect();
+    var ghost = chip.cloneNode(true);
+    ghost.classList.add('ghost');
+    ghost.removeAttribute('title');
+    ghost.setAttribute('aria-hidden', 'true');
+    Array.prototype.forEach.call(ghost.querySelectorAll('[contenteditable]'), function (n) { n.removeAttribute('contenteditable'); });
+    ghost.style.width = rect.width + 'px';
+    ghost.style.left = rect.left + 'px';
+    ghost.style.top = rect.top + 'px';
+    var bar = document.createElement('div');
+    bar.className = 'dropbar';
+    bar.hidden = true;
+    document.body.appendChild(ghost);
+    document.body.appendChild(bar);
+    chip.classList.add('dragging');
+    document.body.style.userSelect = 'none';
+    document.body.style.webkitUserSelect = 'none';
+    try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+    drag = { chip: chip, grip: grip, ghost: ghost, bar: bar, dx: e.clientX - rect.left, dy: e.clientY - rect.top, pid: e.pointerId, before: undefined };
+    grip.addEventListener('pointermove', onDragMove);
+    grip.addEventListener('pointerup', onDragEnd);
+    grip.addEventListener('pointercancel', onDragCancel);
+  }
+  function onDragMove(e) {
+    if (!drag) return;
+    drag.ghost.style.left = (e.clientX - drag.dx) + 'px';
+    drag.ghost.style.top = (e.clientY - drag.dy) + 'px';
+    var tr = tagbox.getBoundingClientRect();
+    var inside = e.clientX >= tr.left - 40 && e.clientX <= tr.right + 40 && e.clientY >= tr.top - 40 && e.clientY <= tr.bottom + 40;
+    var chips = Array.prototype.filter.call(tagbox.querySelectorAll('.chip'), function (c) { return c !== drag.chip; });
+    if (!inside || !chips.length) {
+      drag.bar.hidden = true;
+      drag.before = undefined;
+      return;
+    }
+    // reading order: the tag goes before the first one that is below the pointer, or to its right on the same row
+    var before = null;
+    for (var i = 0; i < chips.length; i++) {
+      var r = chips[i].getBoundingClientRect();
+      if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) { before = chips[i]; break; }
+    }
+    var ref = before || chips[chips.length - 1];
+    var rr = ref.getBoundingClientRect();
+    drag.bar.style.left = (before ? rr.left - 5 : rr.right + 3) + 'px';
+    drag.bar.style.top = rr.top + 'px';
+    drag.bar.style.height = rr.height + 'px';
+    drag.bar.hidden = false;
+    drag.before = before;
+  }
+  function finishDrag(apply) {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    d.grip.removeEventListener('pointermove', onDragMove);
+    d.grip.removeEventListener('pointerup', onDragEnd);
+    d.grip.removeEventListener('pointercancel', onDragCancel);
+    try { d.grip.releasePointerCapture(d.pid); } catch (err) {}
+    d.ghost.parentNode && d.ghost.parentNode.removeChild(d.ghost);
+    d.bar.parentNode && d.bar.parentNode.removeChild(d.bar);
+    d.chip.classList.remove('dragging');
+    document.body.style.userSelect = '';
+    document.body.style.webkitUserSelect = '';
+    if (apply && d.before !== undefined) {
+      var ids = [];
+      Array.prototype.forEach.call(tagbox.querySelectorAll('.chip'), function (c) {
+        if (c !== d.chip) ids.push(c.dataset.id);
+      });
+      var at = d.before ? ids.indexOf(d.before.dataset.id) : ids.length;
+      ids.splice(at, 0, d.chip.dataset.id);
+      state.order = ids;
+      renderChips();
+    }
+  }
+  function onDragEnd() { finishDrag(true); }
+  function onDragCancel() { finishDrag(false); }
+
+  // --- start up ---
+  $('modeCamel').setAttribute('aria-pressed', String(state.mode === 'camel'));
+  $('modeLower').setAttribute('aria-pressed', String(state.mode === 'lower'));
+  $('pinEnd').setAttribute('aria-pressed', String(prefs.pinnedPos === 'end'));
+  $('pinStart').setAttribute('aria-pressed', String(prefs.pinnedPos === 'start'));
+  renderPins();
+  var restored = loadDraft();
+  renderChips();
+  if (restored) say('Restored your last session');
+})();
+</script>
+</body>
+</html>
